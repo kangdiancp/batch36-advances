@@ -1,0 +1,40 @@
+@startuml 02-hr-inheritance
+
+abstract class AbstractPerson{
+    - int id
+    - string fullName
+    ---
+    displayInfo()
+}
+
+class Customer extends AbstractPerson{
+    - int totalOrder
+}
+
+class Employee extends AbstractPerson{
+    - int empId
+    - string fullName
+    - Date hireDate
+    - double salary
+    - role
+    ---
+    + setSalary(newSalary)
+    + getSalary()
+    + getMasaKerja()
+    + getFormatSalary()
+    + getHireDate()
+    + calculateTotalSalary()
+    + calculateBonus()
+}
+
+class Sales extends Employee{
+    - double totalSales
+    ---
+}
+
+class Manager extends Employee{
+    - double teamProfit
+    ---
+}
+
+@enduml

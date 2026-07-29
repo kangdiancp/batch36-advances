@@ -1,0 +1,26 @@
+@startuml 02-hr-inheritance
+
+class Employee{
+    - int empId
+    - string fullName
+    - Date hireDate
+    - double salary
+    - role
+    ---
+    + setSalary(newSalary)
+    + getSalary()
+    + getMasaKerja()
+    + getFormatSalary()
+    + getHireDate()
+    + displayInfo()
+    + calculateTotalSalary()
+}
+
+class Manager extends Employee{
+    - double allowance
+    - [] manageTeams
+    ---
+    + addTeamMember(employee)
+    + displayTeamMember()
+}
+@enduml
