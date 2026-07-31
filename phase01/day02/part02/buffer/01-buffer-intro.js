@@ -1,10 +1,10 @@
 import fs from 'fs/promises';
+import { createReadStream } from 'fs';
 
-
-const buf = Buffer.from('hallo');
+const buf = Buffer.from('halo');
 
 console.log(buf)
-// Output: <Buffer 48 61 6c 6f>
+// Output: <Buffer h=48 a=61 l=6c 6f>
 // why? semua angka karaketer diubah menjadi biner/hexadecimal
 
 //2. reverse

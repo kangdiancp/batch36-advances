@@ -3,14 +3,14 @@ import fs from 'node:fs';
 
 const filePath = '../assets/ironwok.mp4';
 
-//memory profiling
+//monitor memory
 setInterval(() => {
   const memory = process.memoryUsage();
   console.log(`----------------------------------------`);
   console.log(`RAM Terpakai (Heap Used) : ${(memory.heapUsed / 1024 / 1024).toFixed(2)} MB`);
   console.log(`RAM Dialokasikan (RSS)   : ${(memory.rss / 1024 / 1024).toFixed(2)} MB`);
   console.log(`----------------------------------------`);
-}, 2000);
+}, 5000);
 
 http.createServer((req, res) => {
     const range = req.headers.range;

@@ -1,3 +1,4 @@
+//mutable
 const original = Buffer.from('kucing');
 const slice = original.subarray(0, 3); // Mengambil "dora"
 
