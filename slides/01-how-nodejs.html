@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node.js Event Loop Visualizer - Template</title>
+  <style>
+    /* ============================================
+       NODE.JS EVENT LOOP VISUALIZER TEMPLATE
+       ============================================
+       Cara pakai:
+       1. Buka file ini di browser (double-click)
+       2. Klik "▶️ Jalankan Simulasi" untuk melihat demo
+       3. Edit bagian "DATA SIMULASI" di bawah untuk kode yg dibuat
+       4. Edit CSS untuk mengubah tampilan
+    ============================================ */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #2d5016;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+
+    /* ========== GRID LAYOUT ========== */
+    .visualizer-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr 0.9fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    /* ========== PANEL STYLING ========== */
+    .panel {
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: border-color 0.3s;
+    }
+
+    .panel.highlight {
+      border-color: #2196f3;
+      box-shadow: 0 0 0 3px rgba(33,150,243,0.15);
+    }
+
+    .panel-header {
+      font-weight: 700;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #f0f0f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Panel positions */
+    .code-panel    { grid-column: 1; grid-row: 1 / 3; }
+    .stack-panel   { grid-column: 2; grid-row: 1; }
+    .loop-panel    { grid-column: 3; grid-row: 1; }
+    .queues-panel  { grid-column: 4; grid-row: 1; }
+    .thread-panel  { grid-column: 2 / 4; grid-row: 2; }
+    .output-panel  { grid-column: 4; grid-row: 2; }
+
+    /* ========== CODE PANEL ========== */
+    .code-content {
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .code-line {
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .code-line.indent { padding-left: 28px; }
+
+    /* States */
+    .code-line.active {
+      background: #e8f5e9;
+      border-left-color: #4caf50;
+      font-weight: bold;
+      color: #1b5e20;
+    }
+
+    .code-line.executed {
+      background: #e3f2fd;
+      border-left-color: #2196f3;
+      color: #555;
+    }
+
+    .code-line.pending {
+      color: #999;
+    }
+
+    /* ========== CALL STACK ========== */
+    .stack-container {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      min-height: 150px;
+    }
+
+    .stack-item {
+      background: #fff8e1;
+      border: 2px solid #ffc107;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #5d4037;
+      animation: slideUp 0.3s ease;
+      text-align: center;
+    }
+
+    .stack-empty {
+      color: #bbb;
+      font-style: italic;
+      text-align: center;
+      padding-top: 50px;
+      font-size: 13px;
+    }
+
+    /* ========== EVENT LOOP ========== */
+    .loop-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 120px;
+      gap: 8px;
+    }
+
+    .loop-arrow {
+      font-size: 52px;
+      color: #90a4ae;
+      transition: all 0.3s;
+    }
+
+    .loop-arrow.spinning {
+      color: #4caf50;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loop-label {
+      font-weight: bold;
+      color: #555;
+      font-size: 13px;
+    }
+
+    .loop-status {
+      text-align: center;
+      font-size: 11px;
+      color: #888;
+      margin-top: 5px;
+      min-height: 18px;
+    }
+
+    /* ========== QUEUES ========== */
+    .queue-section {
+      margin-bottom: 12px;
+    }
+
+    .queue-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #888;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .queue-box {
+      min-height: 45px;
+      background: #fafafa;
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .queue-item {
+      background: #e3f2fd;
+      border: 1px solid #2196f3;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #1565c0;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .queue-item.microtask {
+      background: #f3e5f5;
+      border-color: #9c27b0;
+      color: #6a1b9a;
+    }
+
+    /* ========== THREAD POOL ========== */
+    .thread-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .thread {
+      background: #fafafa;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .thread.busy {
+      border-color: #ff9800;
+      background: #fff3e0;
+      animation: pulse 1.5s infinite;
+    }
+
+    .thread-name {
+      font-weight: bold;
+      font-size: 12px;
+      color: #555;
+    }
+
+    .thread-status {
+      font-size: 10px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .thread-task {
+      font-size: 10px;
+      color: #e65100;
+      margin-top: 3px;
+      font-weight: 600;
+      min-height: 14px;
+    }
+
+    /* ========== OUTPUT PANEL ========== */
+    .output-content {
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      min-height: 120px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .output-line {
+      padding: 3px 0;
+      border-bottom: 1px solid #f5f5f5;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .output-line.error { color: #d32f2f; }
+    .output-line.success { color: #388e3c; }
+
+    /* ========== CONTROLS ========== */
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-primary { background: #4caf50; color: white; }
+    .btn-secondary { background: #757575; color: white; }
+    .btn-info { background: #2196f3; color: white; }
+
+    /* ========== EXPLANATION BAR ========== */
+    .explanation {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .explanation strong { color: #1565c0; }
+
+    /* ========== LEGEND ========== */
+    .legend {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+    }
+
+    /* ========== ANIMATIONS ========== */
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 900px) {
+      .visualizer-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+      }
+      .code-panel    { grid-column: 1 / 3; grid-row: 1; }
+      .stack-panel   { grid-column: 1; grid-row: 2; }
+      .loop-panel    { grid-column: 2; grid-row: 2; }
+      .queues-panel  { grid-column: 1; grid-row: 3; }
+      .thread-panel  { grid-column: 2; grid-row: 3; }
+      .output-panel  { grid-column: 1 / 3; grid-row: 4; }
+    }
+
+    @media (max-width: 500px) {
+      .visualizer-grid { grid-template-columns: 1fr; }
+      .code-panel, .stack-panel, .loop-panel,
+      .queues-panel, .thread-panel, .output-panel {
+        grid-column: 1;
+      }
+      .thread-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+<base target="_blank">
+</head>
+<body>
+  <div class="container">
+    <h1>🟢 Node.js Event Loop Visualizer</h1>
+    <p class="subtitle">Template dasar — edit bagian DATA SIMULASI di bawah</p>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#e8f5e9;border:2px solid #4caf50;"></div> Sedang dieksekusi</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e3f2fd;border:2px solid #2196f3;"></div> Sudah selesai</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fff8e1;border:2px solid #ffc107;"></div> Call Stack</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f3e5f5;border:2px solid #9c27b0;"></div> Microtask Queue</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#e3f2fd;border:2px solid #2196f3;"></div> Callback Queue</div>
+    </div>
+
+    <!-- GRID -->
+    <div class="visualizer-grid">
+      <!-- CODE -->
+      <div class="panel code-panel" id="panel-code">
+        <div class="panel-header">📜 Kode JavaScript</div>
+        <div class="code-content" id="codeDisplay"></div>
+      </div>
+
+      <!-- CALL STACK -->
+      <div class="panel stack-panel" id="panel-stack">
+        <div class="panel-header">📚 Call Stack</div>
+        <div class="stack-container" id="callStack">
+          <div class="stack-empty">(kosong)</div>
+        </div>
+      </div>
+
+      <!-- EVENT LOOP -->
+      <div class="panel loop-panel" id="panel-loop">
+        <div class="panel-header">🔄 Event Loop</div>
+        <div class="loop-visual">
+          <div class="loop-arrow" id="loopArrow">↻</div>
+          <div class="loop-label">Event Loop</div>
+        </div>
+        <div class="loop-status" id="loopStatus">Menunggu...</div>
+      </div>
+
+      <!-- QUEUES -->
+      <div class="panel queues-panel" id="panel-queues">
+        <div class="panel-header">📥 Queues</div>
+        <div class="queue-section">
+          <div class="queue-label">🟣 Microtask Queue</div>
+          <div class="queue-box" id="microtaskQueue"></div>
+        </div>
+        <div class="queue-section">
+          <div class="queue-label">🔵 Callback Queue</div>
+          <div class="queue-box" id="callbackQueue"></div>
+        </div>
+      </div>
+
+      <!-- THREAD POOL -->
+      <div class="panel thread-panel" id="panel-threads">
+        <div class="panel-header">🧵 libuv Thread Pool</div>
+        <div class="thread-grid" id="threadPool"></div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="panel output-panel" id="panel-output">
+        <div class="panel-header">📤 Console Output</div>
+        <div class="output-content" id="consoleOutput"></div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <button class="btn btn-primary" id="btnRun" onclick="runSimulation()">▶️ Jalankan Simulasi</button>
+      <button class="btn btn-secondary" onclick="resetSimulation()">🔄 Reset</button>
+    </div>
+
+    <!-- EXPLANATION -->
+    <div class="explanation" id="explanation">
+      <strong>💡 Penjelasan:</strong> <span id="explainText">Klik "Jalankan Simulasi" untuk memulai!</span>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================
+       DATA SIMULASI — EDIT BAGIAN INI!
+       ============================================
+       Cara menambah step:
+       1. Tambah objek di array `steps`
+       2. Set `action` ke: 'push', 'pop', 'execute', 'enqueue', 'dequeue', 'delegate', 'loop'
+       3. Tambah penjelasan di `explain`
+    ============================================ */
+
+    const SIMULATION_DATA = {
+      // Kode yang ditampilkan di panel kiri
+      codeLines: [
+        "console.log('Start');",
+        "setTimeout(() => {",
+        "  console.log('Timeout');",
+        "}, 0);",
+        "Promise.resolve().then(() => {",
+        "  console.log('Promise');",
+        "});",
+        "console.log('End');"
+      ],
+
+      // Langkah-langkah simulasi
+      steps: [
+        // ---------- Synchronous: Start ----------
+        { action: 'push',   target: 'stack', value: "log('Start')",       explain: "Kode synchronous masuk Call Stack" },
+        { action: 'execute', target: 'output', value: "Start",             explain: "console.log('Start') dieksekusi langsung" },
+        { action: 'pop',    target: 'stack',                               explain: "Selesai, keluar dari Call Stack" },
+
+        // ---------- Async: setTimeout ----------
+        { action: 'push',   target: 'stack', value: "setTimeout(cb, 0)",  explain: "setTimeout masuk Call Stack" },
+        { action: 'delegate', target: 'thread', threadIdx: 0, value: "Timer 0ms", explain: "libuv meneruskan timer ke Thread Pool" },
+        { action: 'pop',    target: 'stack',                               explain: "setTimeout selesai, callback akan masuk queue nanti" },
+        { action: 'enqueue', target: 'callbackQueue', value: "Timeout CB", explain: "Callback setTimeout masuk Callback Queue" },
+
+        // ---------- Async: Promise ----------
+        { action: 'push',   target: 'stack', value: "Promise.then()",     explain: "Promise masuk Call Stack" },
+        { action: 'enqueue', target: 'microtaskQueue', value: "Promise CB", explain: "Promise callback masuk Microtask Queue (prioritas tinggi!)" },
+        { action: 'pop',    target: 'stack',                               explain: "Promise selesai, callback menunggu di Microtask Queue" },
+
+        // ---------- Synchronous: End ----------
+        { action: 'push',   target: 'stack', value: "log('End')",         explain: "Kode synchronous terus berjalan" },
+        { action: 'execute', target: 'output', value: "End",               explain: "console.log('End') dieksekusi" },
+        { action: 'pop',    target: 'stack',                               explain: "Call Stack kosong, Event Loop aktif" },
+
+        // ---------- Event Loop: Microtask first ----------
+        { action: 'loop',                                              explain: "Event Loop memeriksa Microtask Queue terlebih dahulu" },
+        { action: 'dequeue', target: 'microtaskQueue', value: "Promise CB", explain: "Microtask dijalankan SEBELUM Callback Queue" },
+        { action: 'push',   target: 'stack', value: "Promise CB",         explain: "Promise callback masuk Call Stack" },
+        { action: 'execute', target: 'output', value: "Promise",           explain: "console.log('Promise') dieksekusi" },
+        { action: 'pop',    target: 'stack',                               explain: "Promise callback selesai" },
+
+        // ---------- Event Loop: Callback Queue ----------
+        { action: 'loop',                                              explain: "Event Loop memeriksa Callback Queue" },
+        { action: 'dequeue', target: 'callbackQueue', value: "Timeout CB", explain: "Callback setTimeout diambil dari queue" },
+        { action: 'push',   target: 'stack', value: "Timeout CB",         explain: "Timeout callback masuk Call Stack" },
+        { action: 'execute', target: 'output', value: "Timeout",           explain: "console.log('Timeout') dieksekusi" },
+        { action: 'pop',    target: 'stack',                               explain: "Semua selesai!" },
+
+        // ---------- Finish ----------
+        { action: 'finish',                                              explain: "✅ Output akhir: Start → End → Promise → Timeout" }
+      ],
+
+      // Jumlah worker thread (default libuv = 4)
+      threadCount: 4
+    };
+
+    /* ============================================
+       ENGINE SIMULASI — JANGAN EDIT KALAU BELUM PAHAM
+       ============================================ */
+
+    let isRunning = false;
+    let stepDelay = 900; // ms antar step (ubah untuk mempercepat/memperlambat)
+
+    // Init
+    function init() {
+      renderCode();
+      renderThreads();
+      resetSimulation();
+    }
+
+    function renderCode() {
+      const container = document.getElementById('codeDisplay');
+      container.innerHTML = '';
+      SIMULATION_DATA.codeLines.forEach((line, i) => {
+        const div = document.createElement('div');
+        div.className = 'code-line' + (line.match(/^\s/) ? ' indent' : '') + ' pending';
+        div.textContent = line;
+        div.id = 'code-' + i;
+        container.appendChild(div);
+      });
+    }
+
+    function renderThreads() {
+      const container = document.getElementById('threadPool');
+      container.innerHTML = '';
+      for (let i = 0; i < SIMULATION_DATA.threadCount; i++) {
+        const div = document.createElement('div');
+        div.className = 'thread';
+        div.id = 'thread-' + i;
+        div.innerHTML = `
+          <div class="thread-name">Thread ${i + 1}</div>
+          <div class="thread-status">Idle</div>
+          <div class="thread-task"></div>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    // Highlight code line
+    function highlightCode(index) {
+      document.querySelectorAll('.code-line').forEach((el, i) => {
+        el.classList.remove('active', 'executed');
+        if (i === index) el.classList.add('active');
+        else if (i < index) el.classList.add('executed');
+      });
+    }
+
+    // Auto-highlight berdasarkan step (heuristic)
+    let currentCodeLine = 0;
+    function autoHighlight(step) {
+      if (step.action === 'push' && step.target === 'stack') {
+        // Cari line yang cocok
+        const val = step.value.toLowerCase();
+        for (let i = 0; i < SIMULATION_DATA.codeLines.length; i++) {
+          const line = SIMULATION_DATA.codeLines[i].toLowerCase();
+          if (line.includes('start') && val.includes('start')) { currentCodeLine = i; break; }
+          if (line.includes('timeout') && val.includes('timeout')) { currentCodeLine = i; break; }
+          if (line.includes('promise') && val.includes('promise')) { currentCodeLine = i; break; }
+          if (line.includes('end') && val.includes('end')) { currentCodeLine = i; break; }
+          if (line.includes('settimeout') && val.includes('settimeout')) { currentCodeLine = i; break; }
+        }
+        highlightCode(currentCodeLine);
+      }
+    }
+
+    // Stack operations
+    function pushStack(value) {
+      const container = document.getElementById('callStack');
+      if (container.querySelector('.stack-empty')) container.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = 'stack-item';
+      div.textContent = value;
+      container.appendChild(div);
+    }
+
+    function popStack() {
+      const container = document.getElementById('callStack');
+      const items = container.querySelectorAll('.stack-item');
+      if (items.length > 0) items[items.length - 1].remove();
+      if (container.children.length === 0) {
+        container.innerHTML = '<div class="stack-empty">(kosong)</div>';
+      }
+    }
+
+    // Queue operations
+    function enqueue(queueId, value, isMicrotask = false) {
+      const container = document.getElementById(queueId);
+      const div = document.createElement('div');
+      div.className = 'queue-item' + (isMicrotask ? ' microtask' : '');
+      div.textContent = value;
+      div.dataset.value = value;
+      container.appendChild(div);
+    }
+
+    function dequeue(queueId, value) {
+      const container = document.getElementById(queueId);
+      const items = container.querySelectorAll('.queue-item');
+      for (const item of items) {
+        if (item.dataset.value === value || item.textContent === value) {
+          item.remove();
+          break;
+        }
+      }
+    }
+
+    // Thread operations
+    function setThreadBusy(idx, task) {
+      const thread = document.getElementById('thread-' + idx);
+      thread.classList.add('busy');
+      thread.querySelector('.thread-status').textContent = 'BUSY';
+      thread.querySelector('.thread-task').textContent = task;
+    }
+
+    function setThreadIdle(idx) {
+      const thread = document.getElementById('thread-' + idx);
+      thread.classList.remove('busy');
+      thread.querySelector('.thread-status').textContent = 'Idle';
+      thread.querySelector('.thread-task').textContent = '';
+    }
+
+    // Output
+    function addOutput(value, type = 'normal') {
+      const container = document.getElementById('consoleOutput');
+      const div = document.createElement('div');
+      div.className = 'output-line' + (type ? ' ' + type : '');
+      div.textContent = '> ' + value;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Loop animation
+    function setLoopSpinning(spin) {
+      const arrow = document.getElementById('loopArrow');
+      const status = document.getElementById('loopStatus');
+      if (spin) {
+        arrow.classList.add('spinning');
+        status.textContent = 'Berputar...';
+      } else {
+        arrow.classList.remove('spinning');
+        status.textContent = 'Menunggu...';
+      }
+    }
+
+    // Explanation
+    function setExplain(text) {
+      document.getElementById('explainText').textContent = text;
+    }
+
+    // Panel highlight
+    function highlightPanel(id) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('highlight'));
+      const panel = document.getElementById(id);
+      if (panel) {
+        panel.classList.add('highlight');
+        setTimeout(() => panel.classList.remove('highlight'), 600);
+      }
+    }
+
+    // Sleep helper
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Main simulation runner
+    async function runSimulation() {
+      if (isRunning) return;
+      isRunning = true;
+      document.getElementById('btnRun').disabled = true;
+      resetSimulation();
+
+      const steps = SIMULATION_DATA.steps;
+
+      for (const step of steps) {
+        setExplain(step.explain);
+
+        switch (step.action) {
+          case 'push':
+            pushStack(step.value);
+            highlightPanel('panel-stack');
+            autoHighlight(step);
+            break;
+
+          case 'pop':
+            popStack();
+            highlightPanel('panel-stack');
+            break;
+
+          case 'execute':
+            addOutput(step.value);
+            highlightPanel('panel-output');
+            break;
+
+          case 'enqueue':
+            if (step.target === 'microtaskQueue') {
+              enqueue('microtaskQueue', step.value, true);
+              highlightPanel('panel-queues');
+            } else {
+              enqueue('callbackQueue', step.value, false);
+              highlightPanel('panel-queues');
+            }
+            break;
+
+          case 'dequeue':
+            if (step.target === 'microtaskQueue') {
+              dequeue('microtaskQueue', step.value);
+            } else {
+              dequeue('callbackQueue', step.value);
+            }
+            highlightPanel('panel-queues');
+            break;
+
+          case 'delegate':
+            setThreadBusy(step.threadIdx, step.value);
+            highlightPanel('panel-threads');
+            await sleep(400); // Extra delay for visual
+            setThreadIdle(step.threadIdx);
+            break;
+
+          case 'loop':
+            setLoopSpinning(true);
+            highlightPanel('panel-loop');
+            break;
+
+          case 'finish':
+            setLoopSpinning(false);
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            break;
+        }
+
+        await sleep(stepDelay);
+      }
+
+      isRunning = false;
+      document.getElementById('btnRun').disabled = false;
+    }
+
+    function resetSimulation() {
+      // Reset semua state
+      document.getElementById('callStack').innerHTML = '<div class="stack-empty">(kosong)</div>';
+      document.getElementById('microtaskQueue').innerHTML = '';
+      document.getElementById('callbackQueue').innerHTML = '';
+      document.getElementById('consoleOutput').innerHTML = '';
+      document.querySelectorAll('.code-line').forEach(el => {
+        el.classList.remove('active', 'executed');
+        el.classList.add('pending');
+      });
+      for (let i = 0; i < SIMULATION_DATA.threadCount; i++) setThreadIdle(i);
+      setLoopSpinning(false);
+      setExplain('Klik "Jalankan Simulasi" untuk memulai!');
+      currentCodeLine = 0;
+      isRunning = false;
+      document.getElementById('btnRun').disabled = false;
+    }
+
+    // Start
+    init();
+  </script>
+</body>
+</html>
