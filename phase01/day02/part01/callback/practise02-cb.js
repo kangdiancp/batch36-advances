@@ -14,7 +14,7 @@ const download = (url, callback) => {
 }
 
 //main execute
-download('https://cloudinary/films/movie.zip',notif)
+download('https://cloudinary/films/movie.zip',notif);
 
-console.log('process another task')
+console.log('process another task');
 
