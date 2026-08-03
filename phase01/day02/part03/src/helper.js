@@ -4,7 +4,7 @@ const path = require('node:path');
 // helper untuk menjalankan worker
 const resizeImageInWorker = (imageBuffer, width, height) => {
   return new Promise((resolve, reject) => {
-    // 1. Buat Worker baru
+    // 1. Buat Worker baru (1 worker instance : memory sendiri, libuv sendiri)
     const worker = new Worker(path.join(__dirname, 'imageWorker.js'), {
       workerData: { imageBuffer, width, height },
     });
