@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OWASP, Rate Limiting & Throttling Visualizer</title>
+  <style>
+    /* ============================================
+       OWASP, RATE LIMITING & THROTTLING
+       VISUALIZER - COMPLETE SOURCE CODE
+       ============================================
+       Cara pakai:
+       1. Simpan file ini sebagai .html
+       2. Buka di browser
+       3. Klik tab untuk navigasi
+       4. Interaksi tersedia di setiap tab
+    ============================================ */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+      color: #333;
+      padding: 20px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1a237e;
+      margin-bottom: 5px;
+      font-size: 24px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    /* ========== TABS ========== */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border: 2px solid #e0e0e0;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .tab-btn:hover { border-color: #2196f3; color: #2196f3; }
+    .tab-btn.active {
+      background: #2196f3;
+      border-color: #2196f3;
+      color: white;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active { display: block; }
+
+    /* ========== OWASP SECTION ========== */
+    .owasp-intro {
+      background: #fff3e0;
+      border-left: 4px solid #ff9800;
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 15px;
+    }
+
+    .owasp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 600px) {
+      .owasp-grid { grid-template-columns: 1fr; }
+    }
+
+    .owasp-card {
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .owasp-card:hover {
+      border-color: #f44336;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(244,67,54,0.1);
+    }
+
+    .owasp-card.active {
+      border-color: #f44336;
+      background: #ffebee;
+    }
+
+    .owasp-rank {
+      display: inline-block;
+      background: #f44336;
+      color: white;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .owasp-name {
+      font-weight: bold;
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .owasp-short {
+      font-size: 12px;
+      color: #666;
+    }
+
+    .owasp-detail {
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .owasp-detail.show { display: block; }
+
+    .detail-card {
+      background: white;
+      border: 2px solid #f44336;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #ffebee;
+    }
+
+    .detail-rank {
+      background: #f44336;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .detail-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #c62828;
+    }
+
+    .detail-desc {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.7;
+      margin-bottom: 14px;
+    }
+
+    .detail-example, .detail-mitigation {
+      background: #fafafa;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .detail-example { border-left: 3px solid #ff9800; }
+    .detail-mitigation { border-left: 3px solid #4caf50; }
+
+    .detail-example strong, .detail-mitigation strong {
+      color: #333;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* ========== RATE LIMITING SECTION ========== */
+    .rl-intro, .th-intro {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      line-height: 1.7;
+      margin-bottom: 15px;
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .tag.reject { background: #ffebee; color: #c62828; }
+    .tag.delay { background: #fff3e0; color: #e65100; }
+
+    .rl-config, .th-config {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .config-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .config-row label { font-weight: 600; min-width: 140px; }
+    .config-row input[type="range"] { flex: 1; }
+    .config-row span { font-weight: bold; color: #2196f3; min-width: 50px; }
+
+    .rl-visual, .th-visual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    @media (max-width: 600px) {
+      .rl-visual, .th-visual { grid-template-columns: 1fr; }
+    }
+
+    .rl-section, .th-pipe-section, .th-timeline-section {
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 15px;
+    }
+
+    .rl-label, .th-label {
+      font-weight: bold;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .server-box { text-align: center; }
+
+    .server-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+
+    .window-timer {
+      background: #e3f2fd;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .bucket {
+      width: 120px;
+      height: 160px;
+      border: 4px solid #607d8b;
+      border-radius: 0 0 12px 12px;
+      margin: 0 auto 10px;
+      position: relative;
+      background: #eceff1;
+      overflow: hidden;
+    }
+
+    .bucket-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #4caf50;
+      transition: height 0.3s, background 0.3s;
+      height: 0%;
+    }
+
+    .bucket-fill.full { background: #f44336; }
+
+    .bucket-text {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+      color: #333;
+      z-index: 2;
+    }
+
+    .server-status {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px;
+      border-radius: 6px;
+      transition: all 0.3s;
+    }
+
+    .client-box { text-align: center; }
+
+    .request-queue {
+      min-height: 60px;
+      background: #fafafa;
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .req-item {
+      background: #4caf50;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      animation: popIn 0.3s ease;
+    }
+
+    .req-item.rejected {
+      background: #f44336;
+      animation: shake 0.4s ease;
+    }
+
+    .client-controls, .th-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn:active { transform: translateY(0); }
+    .btn-send { background: #4caf50; color: white; }
+    .btn-spam { background: #ff9800; color: white; }
+    .btn-reset { background: #757575; color: white; }
+
+    .rl-log, .th-log {
+      background: #263238;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 15px;
+    }
+
+    .log-title {
+      color: #90a4ae;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #37474f;
+    }
+
+    .log-content {
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.8;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .log-line {
+      color: #aed581;
+      padding: 1px 0;
+    }
+
+    .log-line.reject { color: #ef5350; }
+    .log-line.delay { color: #ffcc80; }
+
+    .rl-algorithms {
+      margin-top: 20px;
+    }
+
+    .algo-title {
+      font-weight: bold;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    .algo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .algo-grid { grid-template-columns: 1fr; }
+    }
+
+    .algo-card {
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .algo-name {
+      font-weight: bold;
+      font-size: 13px;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    .algo-desc {
+      font-size: 12px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    /* ========== THROTTLING SECTION ========== */
+    .pipe-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px 0;
+    }
+
+    .pipe-inlet, .pipe-outlet {
+      background: #e3f2fd;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1565c0;
+    }
+
+    .valve {
+      width: 60px;
+      height: 40px;
+      background: #4caf50;
+      border-radius: 8px;
+      position: relative;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .valve::after {
+      content: '✓';
+      color: white;
+      font-weight: bold;
+      font-size: 18px;
+    }
+
+    .valve.throttled {
+      background: #ff9800;
+    }
+
+    .valve.throttled::after {
+      content: '⏱';
+    }
+
+    .valve-status {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .timeline-track {
+      min-height: 80px;
+      background: #fafafa;
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: flex-start;
+    }
+
+    .th-req {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      animation: popIn 0.3s ease;
+    }
+
+    .th-req.fast {
+      background: #c8e6c9;
+      color: #2e7d32;
+    }
+
+    .th-req.slow {
+      background: #ffe0b2;
+      color: #e65100;
+    }
+
+    .th-compare {
+      margin-top: 20px;
+    }
+
+    .compare-title {
+      font-weight: bold;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .compare-table th {
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 700;
+      color: white;
+    }
+
+    .compare-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .compare-table tr:hover { background: #f5f5f5; }
+
+    .col-rl { background: #f44336; }
+    .col-th { background: #ff9800; }
+
+    /* ========== FOOTER ========== */
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 12px;
+      color: #999;
+    }
+
+    /* ========== ANIMATIONS ========== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+<base target="_blank">
+</head>
+<body>
+  <div class="container">
+    <h1>🛡️ OWASP, Rate Limiting & Throttling Visualizer</h1>
+    <p class="subtitle">Interactive Web Security & Performance Visualizer</p>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="owasp" onclick="showTab('owasp')">🛡️ OWASP Top 10</button>
+      <button class="tab-btn" data-tab="ratelimit" onclick="showTab('ratelimit')">⛔ Rate Limiting</button>
+      <button class="tab-btn" data-tab="throttle" onclick="showTab('throttle')">🐢 Throttling</button>
+    </div>
+
+    <!-- ========== OWASP TAB ========== -->
+    <div class="tab-content active" id="tab-owasp">
+      <div class="owasp-intro">
+        <strong>OWASP (Open Web Application Security Project)</strong> adalah standar keamanan web. Berikut 10 risiko utama yang harus diwaspadai developer. Klik kartu untuk melihat detail serangan dan mitigasi.
+      </div>
+
+      <div class="owasp-grid" id="owaspGrid"></div>
+
+      <div class="owasp-detail" id="owaspDetail">
+        <div class="detail-card">
+          <div class="detail-header">
+            <span class="detail-rank" id="detailRank">#1</span>
+            <span class="detail-title" id="detailTitle">Broken Access Control</span>
+          </div>
+          <div class="detail-desc" id="detailDesc"></div>
+          <div class="detail-example">
+            <strong>💡 Contoh Serangan:</strong>
+            <div id="detailAttack"></div>
+          </div>
+          <div class="detail-mitigation">
+            <strong>✅ Mitigasi:</strong>
+            <div id="detailMitigation"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== RATE LIMITING TAB ========== -->
+    <div class="tab-content" id="tab-ratelimit">
+      <div class="rl-intro">
+        <strong>Rate Limiting</strong> = membatasi jumlah request yang bisa dilakukan client dalam waktu tertentu. Kalau melebihi batas → <span class="tag reject">REJECTED (429 Too Many Requests)</span>
+      </div>
+
+      <div class="rl-config">
+        <div class="config-row">
+          <label>Batas Request:</label>
+          <input type="range" id="rlLimit" min="3" max="15" value="5" oninput="updateRLLabel()">
+          <span id="rlLimitVal">5</span> requests
+        </div>
+        <div class="config-row">
+          <label>Window (detik):</label>
+          <input type="range" id="rlWindow" min="5" max="20" value="10" oninput="updateRLLabel()">
+          <span id="rlWindowVal">10</span> detik
+        </div>
+      </div>
+
+      <div class="rl-visual">
+        <div class="rl-section">
+          <div class="rl-label">🖥️ Server</div>
+          <div class="server-box">
+            <div class="server-header">
+              <span>Rate Limiter</span>
+              <span class="window-timer" id="windowTimer">Window: 10s</span>
+            </div>
+            <div class="bucket" id="bucket">
+              <div class="bucket-fill" id="bucketFill"></div>
+              <div class="bucket-text" id="bucketText">0 / 5</div>
+            </div>
+            <div class="server-status" id="serverStatus">🟢 Menerima Request</div>
+          </div>
+        </div>
+
+        <div class="rl-section">
+          <div class="rl-label">📡 Client</div>
+          <div class="client-box">
+            <div class="request-queue" id="requestQueue"></div>
+            <div class="client-controls">
+              <button class="btn btn-send" onclick="sendRequest()">📤 Kirim Request</button>
+              <button class="btn btn-spam" onclick="spamRequests()">💥 Spam 8 Request</button>
+              <button class="btn btn-reset" onclick="resetRL()">🔄 Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rl-log" id="rlLog">
+        <div class="log-title">📋 Log Request</div>
+        <div class="log-content" id="rlLogContent"></div>
+      </div>
+
+      <div class="rl-algorithms">
+        <div class="algo-title">🔧 Algoritma Rate Limiting</div>
+        <div class="algo-grid">
+          <div class="algo-card">
+            <div class="algo-name">🪣 Token Bucket</div>
+            <div class="algo-desc">Bucket diisi token secara berkala. Setiap request "memakan" 1 token. Kalau bucket kosong → reject.</div>
+          </div>
+          <div class="algo-card">
+            <div class="algo-name">🪟 Sliding Window</div>
+            <div class="algo-desc">Mencatat timestamp setiap request. Request baru ditolak kalau jumlah request dalam window terakhir melebihi batas.</div>
+          </div>
+          <div class="algo-card">
+            <div class="algo-name">⏱️ Fixed Window</div>
+            <div class="algo-desc">Window waktu tetap (misal: per menit). Counter direset setiap window. Bisa ada "burst" di akhir/beginning window.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== THROTTLING TAB ========== -->
+    <div class="tab-content" id="tab-throttle">
+      <div class="th-intro">
+        <strong>Throttling</strong> = mengontrol kecepatan request dengan <span class="tag delay">MENUNDA (delay)</span> request yang berlebihan, bukan menolaknya. Client tetap bisa akses, tapi lebih lambat.
+      </div>
+
+      <div class="th-config">
+        <div class="config-row">
+          <label>Max Request / detik:</label>
+          <input type="range" id="thMax" min="1" max="5" value="2" oninput="updateTHLabel()">
+          <span id="thMaxVal">2</span> req/s
+        </div>
+        <div class="config-row">
+          <label>Delay per kelebihan:</label>
+          <input type="range" id="thDelay" min="500" max="3000" step="500" value="1000" oninput="updateTHLabel()">
+          <span id="thDelayVal">1000</span> ms
+        </div>
+      </div>
+
+      <div class="th-visual">
+        <div class="th-pipe-section">
+          <div class="th-label">🚦 Throttle Valve</div>
+          <div class="pipe-container">
+            <div class="pipe-inlet">Client</div>
+            <div class="valve" id="valve">
+              <div class="valve-gate" id="valveGate"></div>
+            </div>
+            <div class="pipe-outlet">Server</div>
+          </div>
+          <div class="valve-status" id="valveStatus">🟢 Terbuka - Request lancar</div>
+        </div>
+
+        <div class="th-timeline-section">
+          <div class="th-label">⏱️ Timeline Request</div>
+          <div class="timeline-track" id="thTimeline"></div>
+        </div>
+      </div>
+
+      <div class="th-controls">
+        <button class="btn btn-send" onclick="throttleRequest()">📤 Kirim Request</button>
+        <button class="btn btn-spam" onclick="throttleSpam()">💥 Spam 6 Request</button>
+        <button class="btn btn-reset" onclick="resetTH()">🔄 Reset</button>
+      </div>
+
+      <div class="th-log" id="thLog">
+        <div class="log-title">📋 Log Throttling</div>
+        <div class="log-content" id="thLogContent"></div>
+      </div>
+
+      <div class="th-compare">
+        <div class="compare-title">⚖️ Rate Limiting vs Throttling</div>
+        <table class="compare-table">
+          <tr>
+            <th>Aspek</th>
+            <th class="col-rl">⛔ Rate Limiting</th>
+            <th class="col-th">🐢 Throttling</th>
+          </tr>
+          <tr>
+            <td><strong>Respons</strong></td>
+            <td>Reject request (429)</td>
+            <td>Delay request (tetap diproses)</td>
+          </tr>
+          <tr>
+            <td><strong>User Experience</strong></td>
+            <td>❌ Error, request gagal</td>
+            <td>✅ Lambat, tapi berhasil</td>
+          </tr>
+          <tr>
+            <td><strong>Kapan Dipakai</strong></td>
+            <td>API public, autentikasi</td>
+            <td>Resource mahal, scraping protection</td>
+          </tr>
+          <tr>
+            <td><strong>Contoh</strong></td>
+            <td>GitHub API: 60 req/jam</td>
+            <td>Google Search: hasil diperlambat</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      🛡️ OWASP, Rate Limiting & Throttling Visualizer — Save this file and open in any browser
+    </div>
+  </div>
+
+  <script>
+    /* ============================================
+       OWASP TOP 10 DATA
+       ============================================ */
+    const OWASP_DATA = [
+      {
+        rank: 1,
+        name: "Broken Access Control",
+        short: "User bisa akses data/fitur yang seharusnya tidak boleh",
+        desc: "Akses control menegakkan kebijakan sehingga user tidak bisa bertindak di luar izinnya. Kegagalan biasanya menyebabkan exposure data, modifikasi, atau penghapusan yang tidak sah.",
+        attack: "User biasa mengubah URL dari /profile/123 menjadi /profile/124 dan bisa lihat data user lain.",
+        mitigation: "Deny by default, implementasi access control sekali dan reuse di seluruh app, log access control failures, rate limit API"
+      },
+      {
+        rank: 2,
+        name: "Cryptographic Failures",
+        short: "Data sensitif tidak dienkripsi atau proteksi lemah",
+        desc: "Fokus pada kegagalan melindungi data sensitif saat transit atau at rest. Termasuk plaintext password, kunci enkripsi lemah, atau algoritma deprecated.",
+        attack: "Attacker intercept traffic dan baca password plaintext karena tidak pakai HTTPS.",
+        mitigation: "Enkripsi semua data sensitif, gunakan HTTPS, jangan simpan password plaintext, rotate keys secara berkala"
+      },
+      {
+        rank: 3,
+        name: "Injection",
+        short: "User input dieksekusi sebagai perintah/query",
+        desc: "Data tidak tepercaya dikirim ke interpreter sebagai bagian dari command atau query. SQL Injection, NoSQL Injection, OS Command Injection, LDAP Injection.",
+        attack: "Input: ' OR '1'='1 pada form login → bypass autentikasi karena query SQL terganti.",
+        mitigation: "Gunakan parameterized queries, escape input, WAF, principle of least privilege pada DB"
+      },
+      {
+        rank: 4,
+        name: "Insecure Design",
+        short: "Desain aplikasi yang tidak aman dari awal",
+        desc: "Kelemahan keamanan yang berasal dari desain arsitektur dan logika bisnis yang buruk, bukan implementasi coding.",
+        attack: "E-commerce yang tidak validasi harga di server → attacker ubah harga di frontend jadi Rp 0.",
+        mitigation: "Threat modeling, secure design patterns, defense in depth, business logic validation di server"
+      },
+      {
+        rank: 5,
+        name: "Security Misconfiguration",
+        short: "Konfigurasi default, tidak aman, atau tidak lengkap",
+        desc: "Aplikasi mungkin memiliki konfigurasi tidak aman, fitur tidak perlu di-enable, default account tidak diganti, error message terlalu informatif.",
+        attack: "Server menampilkan stack trace error yang memperlihatkan path file dan versi framework.",
+        mitigation: "Hardening server, minimal platform, patch rutin, automated scanning, environment-specific config"
+      },
+      {
+        rank: 6,
+        name: "Vulnerable Components",
+        short: "Menggunakan library/framework dengan known vulnerabilities",
+        desc: "Komponen seperti library, framework, atau module software yang rentan bisa jadi vektor serangan jika tidak di-update.",
+        attack: "Aplikasi pakai lodash versi lama yang rentan prototype pollution → attacker manipulasi object prototype.",
+        mitigation: "Remove unused dependencies, scan dependencies (Snyk, npm audit), update rutin, hanya dari official sources"
+      },
+      {
+        rank: 7,
+        name: "Auth Failures",
+        short: "Autentikasi dan session management lemah",
+        desc: "Fungsi autentikasi yang salah implementasi memungkinkan attacker compromise password, key, atau session token.",
+        attack: "Brute force password tanpa rate limiting → attacker coba ribuan kombinasi password.",
+        mitigation: "Multi-factor auth, rate limiting, strong password policy, secure session management, tidak expose session ID di URL"
+      },
+      {
+        rank: 8,
+        name: "Software Integrity Failures",
+        short: "Update/pipeline CI/CD tidak diverifikasi",
+        desc: "Aplikasi yang bergantung pada plugin, library, atau module dari CDN/sumber tidak tepercaya tanpa verifikasi integrity.",
+        attack: "Attacker inject malicious code ke npm package yang populer → semua yang install terkena.",
+        mitigation: "Verify signatures, use private repositories, SRI (Subresource Integrity), audit pipeline"
+      },
+      {
+        rank: 9,
+        name: "Logging Failures",
+        short: "Logging dan monitoring tidak memadai",
+        desc: "Kegagalan logging, monitoring, dan alerting membuat attacker bisa eksploitasi sistem tanpa terdeteksi.",
+        attack: "Attacker melakukan reconnaissance berulang kali selama berbulan-bulan tanpa terdeteksi karena tidak ada monitoring.",
+        mitigation: "Log semua auth events, ensure log format konsisten, real-time alerting, retain logs cukup lama"
+      },
+      {
+        rank: 10,
+        name: "SSRF",
+        short: "Server-Side Request Forgery",
+        desc: "Aplikasi mengambil remote resource tanpa memvalidasi URL yang disediakan user, memungkinkan attacker memaksa server mengakses resource internal.",
+        attack: "Aplikasi fetch URL dari input user → attacker masukkan http://localhost:8080/admin dan akses internal admin panel.",
+        mitigation: "Deny by default, whitelist domains, disable unnecessary URL schemes, network segmentation"
+      }
+    ];
+
+    function renderOWASP() {
+      const grid = document.getElementById('owaspGrid');
+      grid.innerHTML = '';
+      OWASP_DATA.forEach((item, i) => {
+        const div = document.createElement('div');
+        div.className = 'owasp-card';
+        div.innerHTML = `
+          <div class="owasp-rank">#${item.rank}</div>
+          <div class="owasp-name">${item.name}</div>
+          <div class="owasp-short">${item.short}</div>
+        `;
+        div.onclick = () => showOWASPDetail(i);
+        grid.appendChild(div);
+      });
+    }
+
+    function showOWASPDetail(index) {
+      const item = OWASP_DATA[index];
+      document.querySelectorAll('.owasp-card').forEach((c, i) => c.classList.toggle('active', i === index));
+      const detail = document.getElementById('owaspDetail');
+      detail.classList.add('show');
+      document.getElementById('detailRank').textContent = '#' + item.rank;
+      document.getElementById('detailTitle').textContent = item.name;
+      document.getElementById('detailDesc').textContent = item.desc;
+      document.getElementById('detailAttack').textContent = item.attack;
+      document.getElementById('detailMitigation').textContent = item.mitigation;
+    }
+
+    /* ============================================
+       RATE LIMITING SIMULATION
+       ============================================ */
+    let rlCount = 0;
+    let rlLimit = 5;
+    let rlWindow = 10;
+
+    function updateRLLabel() {
+      rlLimit = parseInt(document.getElementById('rlLimit').value);
+      rlWindow = parseInt(document.getElementById('rlWindow').value);
+      document.getElementById('rlLimitVal').textContent = rlLimit;
+      document.getElementById('rlWindowVal').textContent = rlWindow;
+      document.getElementById('windowTimer').textContent = 'Window: ' + rlWindow + 's';
+      updateBucket();
+    }
+
+    function updateBucket() {
+      const fill = document.getElementById('bucketFill');
+      const text = document.getElementById('bucketText');
+      const pct = Math.min((rlCount / rlLimit) * 100, 100);
+      fill.style.height = pct + '%';
+      fill.classList.toggle('full', rlCount >= rlLimit);
+      text.textContent = rlCount + ' / ' + rlLimit;
+    }
+
+    function sendRequest() {
+      const queue = document.getElementById('requestQueue');
+      const log = document.getElementById('rlLogContent');
+      const status = document.getElementById('serverStatus');
+
+      if (rlCount < rlLimit) {
+        rlCount++;
+        const req = document.createElement('div');
+        req.className = 'req-item';
+        req.textContent = '✓ Req ' + rlCount;
+        queue.appendChild(req);
+
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.textContent = `[${new Date().toLocaleTimeString()}] ✅ Request ${rlCount} ACCEPTED (${rlCount}/${rlLimit})`;
+        log.appendChild(line);
+        status.textContent = '🟢 Menerima Request';
+        status.style.background = '#e8f5e9';
+      } else {
+        const req = document.createElement('div');
+        req.className = 'req-item rejected';
+        req.textContent = '✗ Rejected';
+        queue.appendChild(req);
+
+        const line = document.createElement('div');
+        line.className = 'log-line reject';
+        line.textContent = `[${new Date().toLocaleTimeString()}] ❌ Request REJECTED (429) - Limit reached: ${rlCount}/${rlLimit}`;
+        log.appendChild(line);
+        status.textContent = '🔴 Rate Limit Exceeded!';
+        status.style.background = '#ffebee';
+      }
+      updateBucket();
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function spamRequests() {
+      let i = 0;
+      const interval = setInterval(() => {
+        sendRequest();
+        i++;
+        if (i >= 8) clearInterval(interval);
+      }, 300);
+    }
+
+    function resetRL() {
+      rlCount = 0;
+      document.getElementById('requestQueue').innerHTML = '';
+      document.getElementById('rlLogContent').innerHTML = '';
+      document.getElementById('serverStatus').textContent = '🟢 Menerima Request';
+      document.getElementById('serverStatus').style.background = 'transparent';
+      updateBucket();
+    }
+
+    /* ============================================
+       THROTTLING SIMULATION
+       ============================================ */
+    let thRequests = [];
+    let thMax = 2;
+    let thDelay = 1000;
+
+    function updateTHLabel() {
+      thMax = parseInt(document.getElementById('thMax').value);
+      thDelay = parseInt(document.getElementById('thDelay').value);
+      document.getElementById('thMaxVal').textContent = thMax;
+      document.getElementById('thDelayVal').textContent = thDelay;
+    }
+
+    function throttleRequest() {
+      const now = Date.now();
+      const oneSecondAgo = now - 1000;
+      const recent = thRequests.filter(t => t > oneSecondAgo).length;
+
+      const timeline = document.getElementById('thTimeline');
+      const log = document.getElementById('thLogContent');
+      const valve = document.getElementById('valve');
+      const vStatus = document.getElementById('valveStatus');
+
+      const req = document.createElement('div');
+      req.className = 'th-req';
+
+      if (recent < thMax) {
+        req.classList.add('fast');
+        req.textContent = '⚡ Fast';
+        timeline.appendChild(req);
+
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.textContent = `[${new Date().toLocaleTimeString()}] ⚡ Request processed FAST (${recent + 1}/${thMax} per detik)`;
+        log.appendChild(line);
+
+        valve.classList.remove('throttled');
+        vStatus.textContent = '🟢 Terbuka - Request lancar';
+      } else {
+        req.classList.add('slow');
+        req.textContent = '⏱️ +' + (thDelay / 1000) + 's';
+        timeline.appendChild(req);
+
+        const line = document.createElement('div');
+        line.className = 'log-line delay';
+        line.textContent = `[${new Date().toLocaleTimeString()}] 🐢 Request THROTTLED - delayed ${thDelay}ms (${recent}/${thMax} per detik)`;
+        log.appendChild(line);
+
+        valve.classList.add('throttled');
+        vStatus.textContent = '🟠 Dihambat - Request diperlambat';
+
+        setTimeout(() => {
+          valve.classList.remove('throttled');
+          vStatus.textContent = '🟢 Terbuka - Request lancar';
+        }, thDelay);
+      }
+
+      thRequests.push(now);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function throttleSpam() {
+      let i = 0;
+      const interval = setInterval(() => {
+        throttleRequest();
+        i++;
+        if (i >= 6) clearInterval(interval);
+      }, 400);
+    }
+
+    function resetTH() {
+      thRequests = [];
+      document.getElementById('thTimeline').innerHTML = '';
+      document.getElementById('thLogContent').innerHTML = '';
+      document.getElementById('valve').classList.remove('throttled');
+      document.getElementById('valveStatus').textContent = '🟢 Terbuka - Request lancar';
+    }
+
+    /* ============================================
+       TAB NAVIGATION
+       ============================================ */
+    function showTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    /* ============================================
+       INIT
+       ============================================ */
+    renderOWASP();
+    updateRLLabel();
+    updateTHLabel();
+  </script>
+</body>
+</html>
